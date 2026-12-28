@@ -1,0 +1,6 @@
+work/
+tmp/
+out/
+.venv/
+__pycache__/
+env.local
