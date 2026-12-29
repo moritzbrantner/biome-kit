@@ -56,6 +56,6 @@ def ground(name, lon, lat, km, pixels, **_):
 if __name__ == '__main__':
     s = json.load(open(f'{ROOT}/sources.json'))
     with ThreadPoolExecutor(6) as pool:
-        jobs = [pool.submit(sky, n) for n in s['sky']['of'].values()] + [pool.submit(surface, n) for n in s['surfaces']['of']] + [pool.submit(scan, n) for n in s['scans']['of']]
+        jobs = [pool.submit(sky, n) for n in s['sky']['of'].values()] + [pool.submit(surface, n) for n in s['surfaces']['of']] + [pool.submit(scan, n) for n in s['scans']['of'] + s['plants']['of']]
         for j in jobs: j.result()
     for name, of in s['land']['of'].items(): ground(name, **of)
