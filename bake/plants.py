@@ -103,11 +103,15 @@ def main():
 def read(path, n):
     """Colour with coverage (not multiplied into it) and distance of a render, first row on top."""
     import OpenImageIO as oiio
-    f = oiio.ImageInput.open(path); spec = f.spec(); px = f.read_image(0, 0, 0, spec.nchannels, 'float'); f.close()
-    names = [c.lower() for c in spec.channelnames]
+    f = oiio.ImageInput.open(path); names, layers, part = [], [], 0
+    while f.seek_subimage(part, 0):
+        spec = f.spec(); names += [c.lower() for c in spec.channelnames]
+        layers.append(np.asarray(f.read_image(part, 0, 0, spec.nchannels, 'float')).reshape(n, n, -1)); part += 1
+    f.close(); px = np.concatenate(layers, -1)
     pick = lambda end: px[..., next(i for i, c in enumerate(names) if c.endswith(end))]
     rgba = np.stack([pick('combined.' + c) for c in 'rgba'], -1)
     rgba[..., :3] /= np.maximum(rgba[..., 3:], 1e-3)
+    assert any('depth' in c for c in names), names
     z = [i for i, c in enumerate(names) if 'depth' in c or c.endswith('.z')]
     return rgba, px[..., z[0]]
 

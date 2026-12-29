@@ -101,8 +101,10 @@ def main(name):
         if n[:, 1].sum() < 0: tris = tris[:, ::-1]
         land = g.picture(f'{out}/land.jpg')
         r = np.hypot(pos[:, 0], pos[:, 2])
-        inner = (r[tris].min(1) < flat * .86)
+        inner = (r[tris].max(1) < flat * .86)
         if b.get('water'): inner |= pos[tris, 1].max(1) < -1
+        # What reaches in under the live ground lies below it.
+        pos = pos.copy(); pos[r < flat * .86, 1] -= 1
         used, new = np.unique(tris[~inner], return_inverse=True)
         g.node('land', pos[used], uv[used], new.reshape(-1, 3), g.material('land', land))
         info['flat'] = flat

@@ -49,6 +49,7 @@ def main(name):
     sun = json.load(open(f'{WORK}/sky/{name}.json'))
     E = sun['exposure']
     sky = np.load(f'{WORK}/sky/{name}.npy').astype('f4') * E * b['shade']
+    if b.get('pale'): sky += (sky @ np.array([.2126, .7152, .0722], 'f4')[:, None] - sky) * b['pale']
     h, w, _ = sky.shape
     # The air's colour by azimuth: the sky just over the horizon, blurred along it.
     row = lambda el: int((90 - el) / 180 * h)

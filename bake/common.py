@@ -15,7 +15,7 @@ BIOMES = {
     'canyon': dict(sky='table_mountain_1_puresky', sun=250, white=1.7, shade=.6,
                    dem=('mv10.npy', 10.0), middle=(5.9, 6.5), scale=1.5, flat=900, far=5600, floor='low',
                    tile=dict(of='dry_ground_rocks', metres=6.5, contrast=.9)),
-    'snow': dict(sky='rustig_koppie_puresky', sun=165, white=1.4, shade=1.0,
+    'snow': dict(sky='rustig_koppie_puresky', sun=165, white=1.4, shade=2.0, pale=.3,
                  dem=('fjord.npy', 24.0), middle=(12.0, 12.0), scale=.8, tall=1.7, flat=1000, far=7600, floor='zero',
                  tile=dict(of='snow_02', metres=7.0)),
 }
