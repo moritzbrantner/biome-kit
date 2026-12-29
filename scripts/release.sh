@@ -8,3 +8,4 @@ cd work/out
 sha256sum canyon.glb sea.glb snow.glb > SHA256SUMS
 gh release create "$tag" --title "Biome kit $tag" --notes "$notes" canyon.glb sea.glb snow.glb SHA256SUMS
 echo "SHA256SUMS: $(sha256sum SHA256SUMS | cut -d' ' -f1)"
+gh workflow run pages.yml --ref main

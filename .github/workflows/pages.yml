@@ -1,12 +1,10 @@
 name: Pages
 
-# The page shows the files of the newest release.
+# The page shows the files of the newest release; scripts/release.sh starts this once it is out.
 on:
   push:
     branches: [main]
     paths: ["site/**", ".github/workflows/pages.yml"]
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
