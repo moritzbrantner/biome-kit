@@ -238,10 +238,10 @@ def plants(name, g, info, out):
         cv2.imwrite(f'{out}/{k}.jpg', color[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
         # Coverage in red, depth in green.
         cv2.imwrite(f'{out}/{k}-mask.jpg', (mask * 255).round().astype('u1'), [cv2.IMWRITE_JPEG_QUALITY, 66, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
-        at = []
+        at = []; grown = PLANTS[name][k].get('grown', 1)
         for f in (f'{out}/{k}.jpg', f'{out}/{k}-mask.jpg'):
             g.json['images'].append(dict(mimeType='image/jpeg', bufferView=g.view(open(f, 'rb').read()))); at.append(len(g.json['images']) - 1)
-        info['plants'][k] = dict(centre=d['centre'].tolist(), radius=float(d['radius']), frames=8, most=most, color=at[0], mask=at[1])
+        info['plants'][k] = dict(centre=(d['centre'] * grown).tolist(), radius=float(d['radius']) * grown, frames=8, most=most, color=at[0], mask=at[1])
 
 if __name__ == '__main__':
     for name in sys.argv[1:]:

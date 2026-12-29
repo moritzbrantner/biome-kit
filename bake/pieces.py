@@ -23,6 +23,7 @@ SNOW = {
 NEAR = {'canyon': CANYON, 'snow': SNOW}
 
 """Plants, as flat pictures. `high`: metres; `size`: the atlas; `snow`: how white what looks up is;
+`grown`: how much larger it stands than it was photographed;
 `part`: which of the plants in the file."""
 PLANTS = {
     'canyon': {
@@ -30,7 +31,7 @@ PLANTS = {
         'bush': dict(of='wild_rooibos_bush', part='bush_c', high=1.5, size=1024),
     },
     'snow': {
-        'fir': dict(of='fir_tree_01', part='_a_', high=15, size=2048, snow=.85),
-        'sapling': dict(of='fir_sapling_medium', part='_b_', high=5, size=1024, snow=.8),
+        'fir': dict(of='fir_tree_01', part='_a_', high=15, size=2048, snow=.85, grown=1.6),
+        'sapling': dict(of='fir_sapling_medium', part='_b_', high=5, size=1024, snow=.8, grown=1.8),
     },
 }

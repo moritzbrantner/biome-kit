@@ -87,7 +87,7 @@ def main(name):
         shown = cv2.resize(air[None], (W, 1), interpolation=cv2.INTER_AREA)
         land = land * left + shown * (1 - left)
         most = float(np.percentile(land, 99.9))
-        write(f'{out}/land.jpg', land, most, 74)
+        write(f'{out}/land.jpg', land, most, 64 if name == 'snow' else 74)
         edge = land[: max(2, H // 200)].mean((0, 1))
         look_up |= dict(land_most=most, edge=edge.tolist())
 

@@ -2,7 +2,7 @@
 
 Lands for games, rendered ahead of time in Blender. Everything that never moves already has its light and shadow in its pictures, so a game only draws what does, and a cheap graphics chip shows what a path tracer worked out.
 
-![Three lands](docs/lands.jpg)
+![The three lands in Race Master: the red canyon, the frozen fjord and the shallow sea](docs/lands.jpg)
 
 **[Open the showcase](https://moritzbrantner.github.io/biome-kit/)**: stand in the middle of each land and look around.
 
@@ -44,7 +44,7 @@ Files are in the [releases](https://github.com/moritzbrantner/biome-kit/releases
 ```sh
 pip install -r requirements.txt
 BLENDER=blender PY=python3 scripts/bake.sh canyon --width 2048 --samples 8   # a look, in minutes
-BLENDER=blender PY=python3 scripts/bake.sh canyon                            # the real one, about an hour on eight cores
+BLENDER=blender PY=python3 scripts/bake.sh canyon                            # the real one, about half an hour on eight cores
 ```
 
 `bake/common.py` describes the lands: which hills, how large, which sky, how much light. `bake/materials.py` has their surfaces, `bake/pieces.py` their rocks and plants.
