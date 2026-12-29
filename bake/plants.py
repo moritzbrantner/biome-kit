@@ -64,6 +64,7 @@ def main():
     a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
     s = empty(); light(s, a.biome, GROUND[a.biome])
     s.cycles.samples = a.samples; s.render.film_transparent = True; s.cycles.transparent_max_bounces = 24
+    s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'
     s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'
     s.view_layers[0].use_pass_z = True
     me = bpy.data.meshes.new('ground'); q = 300
@@ -91,8 +92,7 @@ def main():
                 m.translation = blender(centre + view * radius * 3)
                 eye.matrix_world = m
                 s.render.filepath = path; bpy.ops.render.render(write_still=True)
-                img = bpy.data.images.load(path, check_existing=False)
-                got = read(path, n); bpy.data.images.remove(img)
+                got = read(path, n)
                 at = np.s_[row * n:(row + 1) * n, col * n:(col + 1) * n]
                 color[at] = got[0]; depth[at] = np.where(got[0][..., 3] > .01, np.clip(1 - (got[1] - 2 * radius) / (2 * radius), 0, 1), .5)
         os.remove(path)
