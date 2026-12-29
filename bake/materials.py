@@ -227,16 +227,16 @@ def sea():
     broad, mid = n.noise(420, 5), n.noise(60, 5)
     grass = n.mix(n.ramp(broad, .38, .62), n.tinted(n.photo('aerial_rocks_02', 70), .15, (.115, .125, .045), .7),
                   n.tinted(n.photo('aerial_rocks_02', 55, turn=.7), .15, (.185, .165, .065), .8))
-    here = n.ramp(n.noise(240, 5), .36, .58, (.25, 1))
+    here = n.ramp(n.noise(240, 5), .34, .54, (.45, 1))
     wood, scrub = plants(n, n.math('MULTIPLY', here, .95), 9.0), plants(n, n.math('MULTIPLY', here, .9), 5.0)
     tree = n.math('MAXIMUM', wood, scrub)
     leaf = n.mix(n.ramp(mid, .35, .65), (.028, .052, .016), (.06, .085, .022))
     green = n.mix(n.math('MULTIPLY', tree, .92), grass, leaf)
-    rock = n.mix(n.ramp(broad, .4, .6), n.tinted(n.photo('marble_cliff_04', 60), .25, (.30, .255, .205), 1.2),
-                 n.tinted(n.photo('cliff_side', 42), .105, (.26, .215, .17), 1.0))
+    rock = n.mix(n.ramp(broad, .4, .6), n.tinted(n.photo('marble_cliff_04', 60), .25, (.20, .165, .122), 1.3),
+                 n.tinted(n.photo('cliff_side', 42), .105, (.165, .135, .10), 1.1))
     rough = n.math('MULTIPLY', n.math('SUBTRACT', n.noise(34, 6, rough=.65), .5), .8)
     s = n.math('ADD', slope, rough)
-    color = n.mix(n.ramp(s, .75, 1.05), green, rock)
+    color = n.mix(n.ramp(s, 1.55, 2.15), green, rock)
     # The surf keeps the foot bare; sand where it is level.
     low = n.ramp(n.math('ADD', z, n.math('MULTIPLY', rough, 6)), 7, 3)
     sand = n.tinted(n.photo('aerial_beach_01', 45), .4, (.62, .53, .38), .8)
@@ -244,7 +244,7 @@ def sea():
     color = n.mix(low, color, foot)
     wet = n.ramp(z, 1.4, .3)
     color = n.times(color, n.mix(wet, (1, 1, 1), (.4, .42, .42)))
-    relief = n.math('ADD', n.math('MULTIPLY', tree, 2.6), n.math('MULTIPLY', n.photo('marble_cliff_04', 60, 'Displacement'), n.ramp(s, .5, 1.0, (0, 5))))
+    relief = n.math('ADD', n.math('MULTIPLY', tree, 2.6), n.math('MULTIPLY', n.photo('marble_cliff_04', 60, 'Displacement'), n.ramp(s, 1.2, 2.0, (0, 5))))
     return n.finish(color, relief, 1.0)
 
 def water():
