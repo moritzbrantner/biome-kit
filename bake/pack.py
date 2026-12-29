@@ -91,7 +91,8 @@ def main(name):
     env = open(f'{out}/environment.bin', 'rb').read()
     info['environment']['view'] = g.view(env)
     p, uv, t = dome()
-    g.node('sky', p, uv, t, g.material('sky', g.picture(f'{out}/sky.jpg')))
+    sky = g.picture(f'{out}/sky.jpg')
+    g.node('sky', p, uv, t, g.material('sky', sky))
     if b.get('dem'):
         flat = b['flat']
         l = np.load(f'{WORK}/land/{name}-light.npz')
@@ -109,10 +110,23 @@ def main(name):
         g.node('land', pos[used], uv[used], new.reshape(-1, 3), g.material('land', land))
         info['flat'] = flat
         info['reach'] = b['far']
-        if not b.get('water'): ground(name, b, g, info, out, land)
+        if b.get('water'): haze(b, g, sky)
+        else: ground(name, b, g, info, out, land)
     near_pieces(name, g, info, out)
     plants(name, g, info, out)
     g.save(f'{WORK}/out/{name}.glb')
+
+def haze(b, g, sky):
+    """The air over the water: a ring that takes on the colour of the sky behind it."""
+    ring = np.geomspace(b['flat'] * .6, 58_000, 24); cols = 96; az = np.linspace(0, 2 * np.pi, cols + 1)
+    p = np.stack([ring[:, None] * np.sin(az), np.zeros((24, cols + 1)), -ring[:, None] * np.cos(az)], -1).reshape(-1, 3)
+    row = 1 - np.interp(1.0, elevation(np.linspace(0, 1, 2000)), np.linspace(0, 1, 2000))
+    uv = np.stack(np.broadcast_arrays(az / (2 * np.pi), np.full((24, 1), row)), -1).reshape(-1, 2)
+    alpha = 1 - np.exp(-(np.maximum(ring - ring[0], 0) / 4500) ** 1.5)
+    color = np.full((24, cols + 1, 4), 255, 'u1'); color[..., 3] = (alpha * 255).round()[:, None]
+    a, bb, c, e = grid(24, cols + 1)
+    tris = np.concatenate([np.stack([a, bb, c], -1), np.stack([a, c, e], -1)])[:, ::-1]
+    g.node('haze', p, uv, tris, g.material('haze', sky, blend=True), color.reshape(-1, 4))
 
 def ground(name, b, g, info, out, land):
     """The live ground, and the rim of the picture that fades over it."""
@@ -137,7 +151,7 @@ def ground(name, b, g, info, out, land):
     s = np.linspace(-half, half, n + 1)
     x, z = np.meshgrid(s, s)
     at = ((np.stack([x, z], -1) / half + 1) / 2 * macro.shape[0] - .5).astype('f4')
-    c = cv2.remap(cv2.GaussianBlur(macro, (0, 0), macro.shape[0] / n / 2.2), at[..., 0], at[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    c = cv2.remap(cv2.GaussianBlur(macro, (0, 0), macro.shape[0] / n / 1.2), at[..., 0], at[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     most = float(np.percentile(c, 99.8)); info['ground_most'] = most
     a, bb, cc, dd = grid(n + 1, n + 1)
     mid = lambda k: np.hypot(x.ravel()[k], z.ravel()[k])

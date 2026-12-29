@@ -52,7 +52,7 @@
         const { scene: root } = await new GLTFLoader().loadAsync(`./${land}.glb`, (e) => { said.textContent = `${(e.loaded / 1e6).toFixed(1)} MB`; });
         const of = root.userData;
         const next = new three.Scene();
-        const most = { sky: of.sky.most, land: of.land_most, seam: of.land_most, near: of.near_most, ground: of.ground_most / of.tile_mean };
+        const most = { sky: of.sky.most, land: of.land_most, seam: of.land_most, haze: of.sky.most, near: of.near_most, ground: of.ground_most / of.tile_mean };
         const rocks = [];
         for (const node of [...root.children]) {
           const material = node.material;
@@ -60,8 +60,8 @@
           for (const picture of [material.map, material.normalMap]) if (picture) picture.anisotropy = 8;
           if (node.name.startsWith("near")) { if (!node.name.endsWith("far")) rocks.push(node); continue; }
           if (node.name === "sky") node.scale.setScalar(60_000);
-          if (node.name === "land" || node.name === "seam") node.position.y = 0.2;
-          if (node.name === "seam") { material.vertexColors = true; material.transparent = true; material.depthWrite = false; }
+          if (["land", "seam", "haze"].includes(node.name)) node.position.y = 0.2;
+          if (node.name === "seam" || node.name === "haze") { material.vertexColors = true; material.transparent = true; material.depthWrite = false; }
           if (node.name === "ground") node.receiveShadow = true;
           node.frustumCulled = false;
           next.add(node);
@@ -81,12 +81,10 @@
         sun.shadow.mapSize.set(4096, 4096);
         Object.assign(sun.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, far: 900 });
         next.add(sun, new three.AmbientLight(new three.Color(...of.level_sky), 1));
-        if (of.fog) {
-          next.fog = new three.FogExp2(0, 0);
+        if (of.water) {
           const water = new three.Mesh(new three.CircleGeometry(40_000, 96), new three.MeshBasicMaterial({ color: new three.Color(0.012, 0.075, 0.1) }));
           water.rotation.x = -Math.PI / 2;
           next.add(water);
-          next.fog = null;
         }
         scene = next;
         look.turn = Math.atan2(of.sun.to[0], -of.sun.to[2]) + 1.3;

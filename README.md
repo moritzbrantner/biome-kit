@@ -23,6 +23,7 @@ Each land is one glTF 2.0 file in metres, Y up, −Z north, with JPEG pictures a
 | `sky` | A dome of radius 1 with the panorama. Keep it around the camera, however large. |
 | `land` | The ring of hills from the edge of the level middle to the horizon, as real geometry under one 360° picture. It shifts as one drives. |
 | `ground`, `seam` | The level middle: a tiling photograph coloured by the sheet's vertices, to be lit live so that a car can throw a shadow on it, and the rim of the picture that fades over it. A land with water has neither. |
+| `haze` | Over water instead: a ring that fades the sea into the sky at the horizon. |
 | `near.<name>`, `near.<name>.far` | Rocks for beside the road, in two levels of detail, with their light in them. **Place them, scale them, but never turn them.** |
 
 The scene's `extras` say the rest:
@@ -32,7 +33,7 @@ The scene's `extras` say the rest:
 - `…_most`: what a picture's white stands for. Colours are light, not paint: multiply a texel by it and show it unlit.
 - `flat`, `reach`: how far the level middle and the hills go. `near`: every rock's radius and height.
 - `plants`: trees and bushes as flat pictures from 8 × 8 sides (octahedral impostors): one picture with the light, one with coverage in red and depth in green.
-- `fog`, if there is one: the land has water, and its air is the game's to draw.
+- `water`: the middle is sea. The game draws the water, and the node `haze` lays the air over it.
 
 ## Get one
 
