@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Biome kit</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #11161c; color: #f2f4f5; font: 16px/1.45 system-ui, sans-serif; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+      header { position: fixed; left: 0; right: 0; bottom: 0; padding: 1rem 1.25rem; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center;
+        background: linear-gradient(transparent, #0009); }
+      h1 { font-size: 1.15rem; margin: 0 .5rem 0 0; }
+      button, a { color: inherit; background: #0b1016b0; border: 1px solid #fff5; border-radius: .5rem; padding: .4rem .8rem; font: inherit; cursor: pointer; text-decoration: none; }
+      button[aria-pressed="true"] { background: #f2f4f5; color: #11161c; }
+      #said { margin-left: auto; }
+    </style>
+    <script type="importmap">
+      {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1>Biome kit</h1>
+      <button data-land="canyon">Red canyon</button>
+      <button data-land="snow">Frozen fjord</button>
+      <button data-land="sea">Shallow sea</button>
+      <a href="https://github.com/moritzbrantner/biome-kit">Source and files</a>
+      <span id="said" role="status"></span>
+    </header>
+    <script type="module">
+      import * as three from "three";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+      const renderer = new three.WebGLRenderer({ antialias: true });
+      renderer.toneMapping = three.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.9;
+      renderer.shadowMap.enabled = true;
+      document.body.prepend(renderer.domElement);
+      const camera = new three.PerspectiveCamera(60, 1, 0.5, 90_000);
+      camera.position.set(0, 9, 0);
+      const look = { turn: 0.4, rise: 0.04, held: false };
+      const said = document.getElementById("said");
+      let scene = new three.Scene();
+
+      // Rocks are never turned: their light is in their pictures.
+      const places = [[-60, -70, 1], [70, -110, 1.1], [-120, 40, 1], [95, 60, .9], [20, -48, .8], [-34, 52, .9], [48, 22, 1], [-20, -36, 1], [140, -30, 1.2], [-150, -90, 1.2]];
+
+      async function show(land) {
+        for (const button of document.querySelectorAll("button")) button.setAttribute("aria-pressed", button.dataset.land === land);
+        said.textContent = "Loading…";
+        const { scene: root } = await new GLTFLoader().loadAsync(`./${land}.glb`, (e) => { said.textContent = `${(e.loaded / 1e6).toFixed(1)} MB`; });
+        const of = root.userData;
+        const next = new three.Scene();
+        const most = { sky: of.sky.most, land: of.land_most, seam: of.land_most, near: of.near_most, ground: of.ground_most / of.tile_mean };
+        const rocks = [];
+        for (const node of [...root.children]) {
+          const material = node.material;
+          material.color.setScalar(most[material.name]);
+          for (const picture of [material.map, material.normalMap]) if (picture) picture.anisotropy = 8;
+          if (node.name.startsWith("near")) { if (!node.name.endsWith("far")) rocks.push(node); continue; }
+          if (node.name === "sky") node.scale.setScalar(60_000);
+          if (node.name === "land" || node.name === "seam") node.position.y = 0.2;
+          if (node.name === "seam") { material.vertexColors = true; material.transparent = true; material.depthWrite = false; }
+          if (node.name === "ground") node.receiveShadow = true;
+          node.frustumCulled = false;
+          next.add(node);
+        }
+        places.forEach(([x, z, scale], i) => {
+          if (!rocks.length) return;
+          const rock = rocks[i % rocks.length].clone();
+          rock.position.set(x, 0, z);
+          rock.scale.setScalar(scale);
+          rock.castShadow = true;
+          next.add(rock);
+        });
+        const light = Math.max(...of.sun.light);
+        const sun = new three.DirectionalLight(new three.Color(...of.sun.light.map((c) => c / light)), light);
+        sun.position.set(...of.sun.to).multiplyScalar(400);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(4096, 4096);
+        Object.assign(sun.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, far: 900 });
+        next.add(sun, new three.AmbientLight(new three.Color(...of.level_sky), 1));
+        if (of.fog) {
+          next.fog = new three.FogExp2(0, 0);
+          const water = new three.Mesh(new three.CircleGeometry(40_000, 96), new three.MeshBasicMaterial({ color: new three.Color(0.012, 0.075, 0.1) }));
+          water.rotation.x = -Math.PI / 2;
+          next.add(water);
+          next.fog = null;
+        }
+        scene = next;
+        look.turn = Math.atan2(of.sun.to[0], -of.sun.to[2]) + 1.3;
+        said.textContent = "Drag to look around";
+      }
+
+      const canvas = renderer.domElement;
+      canvas.addEventListener("pointerdown", (e) => { look.held = true; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener("pointerup", () => { look.held = false; });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!look.held) return;
+        look.turn -= e.movementX * 0.003;
+        look.rise = Math.max(-0.6, Math.min(1.4, look.rise + e.movementY * 0.003));
+      });
+      for (const button of document.querySelectorAll("button")) button.addEventListener("click", () => show(button.dataset.land).catch(failed));
+      const failed = (error) => { console.error(error); said.textContent = `This land did not load: ${error.message}`; };
+
+      renderer.setAnimationLoop(() => {
+        const [width, height] = [innerWidth, innerHeight];
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(width, height);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        if (!look.held) look.turn += 0.0006;
+        const flat = Math.cos(look.rise);
+        camera.lookAt(Math.sin(look.turn) * flat, camera.position.y + Math.sin(look.rise), -Math.cos(look.turn) * flat);
+        renderer.render(scene, camera);
+      });
+      show(new URLSearchParams(location.search).get("land") ?? "canyon").catch(failed);
+    </script>
+  </body>
+</html>
