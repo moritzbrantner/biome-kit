@@ -21,3 +21,16 @@ SNOW = {
     'stone': dict(of='namaqualand_boulder_03', long=5, tall=.9, sunk=.25, faces=800, size=512),
 }
 NEAR = {'canyon': CANYON, 'snow': SNOW}
+
+"""Plants, as flat pictures. `high`: metres; `size`: the atlas; `snow`: how white what looks up is;
+`part`: which of the plants in the file."""
+PLANTS = {
+    'canyon': {
+        'tree': dict(of='searsia_burchellii', part='large', high=5.5, size=2048),
+        'bush': dict(of='wild_rooibos_bush', part='bush_c', high=1.5, size=1024),
+    },
+    'snow': {
+        'fir': dict(of='fir_tree_01', part='_a_', high=15, size=2048, snow=.85),
+        'sapling': dict(of='fir_sapling_medium', part='_b_', high=5, size=1024, snow=.8),
+    },
+}

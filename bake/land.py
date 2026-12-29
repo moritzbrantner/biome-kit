@@ -92,7 +92,28 @@ def snow(h, px):
     h = h + rough * 22 * smooth(.35, 1.0, slope) * smooth(8, 90, h)
     return h + noise(s, 90 / px, 9, 4) * 1.5 * smooth(5, 60, h)
 
-SHAPES = {'canyon': canyon, 'snow': snow}
+def sea(h, px):
+    """Cliffs where the hills meet the water, coves between them, and the ground falling away below."""
+    s = h.shape
+    wx, wy = ((noise(s, 90 / px, seed, 5, .6) * 14 / px).astype('f4') for seed in (1, 2))
+    yy, xx = np.meshgrid(np.arange(s[0], dtype='f4'), np.arange(s[1], dtype='f4'), indexing='ij')
+    h = cv2.remap(h, xx + wx, yy + wy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    dry = (h > 1.2).astype('u1')
+    # Not the smallest scraps of land.
+    dry = cv2.morphologyEx(dry, cv2.MORPH_OPEN, np.ones((3, 3), 'u1'))
+    inland = cv2.distanceTransform(dry, cv2.DIST_L2, 5) * px
+    out = cv2.distanceTransform(1 - dry, cv2.DIST_L2, 5) * px
+    # Beaches in some places, rock up to forty metres in others.
+    wild = smooth(-.7, .9, noise(s, 420 / px, 4, 3))
+    edge = smooth(0, 26, inland)
+    cliff = edge * (2 + 30 * wild)
+    gy, gx = np.gradient(cv2.GaussianBlur(h, (0, 0), 2), px)
+    slope = np.hypot(gx, gy)
+    rough = 1 - 2 * np.abs(noise(s, 110 / px, 3, 6, .58))
+    up = np.maximum(h, 0) + cliff + edge * rough * (3 + 12 * smooth(.2, .8, slope)) + edge * noise(s, 26 / px, 8, 3) * 1.6
+    return np.where(dry > 0, np.maximum(up, .4), -.4 - 14 * smooth(0, 90, out))
+
+SHAPES = {'sea': sea, 'canyon': canyon, 'snow': snow}
 
 def main(name):
     b = BIOMES[name]
@@ -114,7 +135,8 @@ def main(name):
         want = np.clip(np.log2(np.maximum(cell, .5)) + 1, 0, 3)
         y += got * np.clip(1 - np.abs(want - i), 0, 1)
     # Level where the track is, and falling away behind the last ridge.
-    y = y * smooth(b['flat'], b['flat'] * 1.45, r)
+    if b.get('water'): y = np.where(r < b['flat'], np.minimum(y, -8), y)
+    else: y = y * smooth(b['flat'], b['flat'] * 1.45, r)
     y[-1] = np.minimum(y[-1], -40)
     y = y.astype('f4')
     # Pictures: room for what is seen.

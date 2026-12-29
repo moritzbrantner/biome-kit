@@ -142,8 +142,8 @@ def main():
     print('ready', round(time.time() - start), flush=True)
     if a.mode == 'look':
         me = bpy.data.meshes.new('plain')
-        q = 20000
-        me.from_pydata([(-q, -q, -.4), (q, -q, -.4), (q, q, -.4), (-q, q, -.4)], [], [(0, 1, 2, 3)])
+        q = 20000; level = 0 if BIOMES[a.biome].get('water') else -.4
+        me.from_pydata([(-q, -q, level), (q, -q, level), (q, q, level), (-q, q, level)], [], [(0, 1, 2, 3)])
         plain = bpy.data.objects.new('plain', me); s.collection.objects.link(plain)
         me.materials.append(materials.FLOOR[a.biome]())
         cam = bpy.data.cameras.new('eye'); cam.clip_end = 1e5; cam.angle = math.radians(a.fov)
@@ -163,6 +163,10 @@ def main():
         bpy.ops.render.render(write_still=True)
     else:
         w, h = a.width, a.width * HEIGHT // WIDTH
+        if BIOMES[a.biome].get('water'):
+            q = 20000; me = bpy.data.meshes.new('water')
+            me.from_pydata([(-q, -q, 0), (q, -q, 0), (q, q, 0), (-q, q, 0)], [], [(0, 1, 2, 3)])
+            me.materials.append(materials.water()); s.collection.objects.link(bpy.data.objects.new('water', me))
         target = bpy.data.images.new('bake', w, h, float_buffer=True, alpha=False)
         target.colorspace_settings.name = 'Linear Rec.709'
         for m in o.data.materials:

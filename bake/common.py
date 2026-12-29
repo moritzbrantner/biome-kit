@@ -10,7 +10,8 @@ WORK = os.path.join(ROOT, 'work')
 # track; far: where the land ends; floor: 'low' lets hills stand on a level plain, 'zero' keeps the
 # heights as they are above the sea.
 BIOMES = {
-    'sea': dict(sky='kloofendal_48d_partly_cloudy_puresky', sun=140, white=2.0, shade=.8),
+    'sea': dict(sky='kloofendal_48d_partly_cloudy_puresky', sun=140, white=2.0, shade=.8,
+                dem=('sound.npy', 16.0), middle=(9.6, 8.6), scale=.75, tall=2.2, flat=900, far=6600, floor='zero', water=True),
     'canyon': dict(sky='table_mountain_1_puresky', sun=250, white=1.7, shade=.6,
                    dem=('mv10.npy', 10.0), middle=(5.9, 6.5), scale=1.5, flat=900, far=5600, floor='low',
                    tile=dict(of='dry_ground_rocks', metres=6.5, contrast=.9)),

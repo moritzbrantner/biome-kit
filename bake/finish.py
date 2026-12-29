@@ -71,8 +71,9 @@ def main(name):
         vv = (np.arange(H) + .5) / H
         dist = np.stack([np.interp(vv, d['uv'][:, c, 1], away[:, c]) for c in cols], 1).astype('f4')
         dist = cv2.resize(dist, (W, H), interpolation=cv2.INTER_LINEAR)
-        left = np.exp(-np.maximum(dist - b['flat'], 0) / AIR[name])[..., None]
+        left = 1 if b.get('water') else np.exp(-np.maximum(dist - b['flat'], 0) / AIR[name])[..., None]
         shown = cv2.resize(air[None], (W, 1), interpolation=cv2.INTER_AREA)
+        # Over water the air is live, for the water lies in it too.
         land = land * left + shown * (1 - left)
         most = float(np.percentile(land, 99.9))
         write(f'{out}/land.jpg', land, most, 84)
@@ -95,6 +96,7 @@ def main(name):
     cubes(f'{out}/environment.bin', env)
     az, elv = np.radians(sun['azimuth']), np.radians(sun['elevation'])
     to = [np.sin(az) * np.cos(elv), np.sin(elv), -np.cos(az) * np.cos(elv)]
+    if b.get('water'): look_up['fog'] = dict(color=air.mean(0).tolist(), density=1 / AIR[name])
     info = dict(name=name, sun=dict(to=to, light=(np.array(sun['irradiance']) * E).tolist()),
                 level_sky=(np.array(sun['level_sky']) * E).tolist(), ground=ground.tolist(), air=air.mean(0).tolist(),
                 sky=dict(most=most_sky, low=LOW, bend=BEND, at=.7, power=1.35), environment=dict(diffuse=DIFFUSE, specular=SPECULAR, levels=LEVELS), **look_up)

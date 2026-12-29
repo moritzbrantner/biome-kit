@@ -102,46 +102,53 @@ def main(name):
         land = g.picture(f'{out}/land.jpg')
         r = np.hypot(pos[:, 0], pos[:, 2])
         inner = (r[tris].min(1) < flat * .86)
+        if b.get('water'): inner |= pos[tris, 1].max(1) < -1
         used, new = np.unique(tris[~inner], return_inverse=True)
         g.node('land', pos[used], uv[used], new.reshape(-1, 3), g.material('land', land))
-        d = np.load(f'{WORK}/land/{name}-dense.npz')
-        rr = np.hypot(d['pos'][..., 0], d['pos'][..., 2])
-        near, far = flat * .725, flat * .90
-        rows, cols = 10, 192
-        ring = np.linspace(near, far, rows); az = np.linspace(0, 2 * np.pi, cols + 1)
-        vv = np.stack([np.interp(ring, rr[:, int(round(c * (rr.shape[1] - 1) / cols))], d['uv'][:, int(round(c * (rr.shape[1] - 1) / cols)), 1]) for c in range(cols + 1)], 1)
-        yy = np.linspace(.04, .10, rows)[:, None] * np.ones(cols + 1)
-        sp = np.stack([ring[:, None] * np.sin(az), yy, -ring[:, None] * np.cos(az)], -1).reshape(-1, 3)
-        suv = np.stack([np.broadcast_to(az / (2 * np.pi), vv.shape), vv], -1).reshape(-1, 2)
-        a, bb, c, e = grid(rows, cols + 1)
-        alpha = np.clip((ring - near) / (flat * .85 - near), 0, 1); alpha = alpha * alpha * (3 - 2 * alpha)
-        color = np.full((rows, cols + 1, 4), 255, 'u1'); color[..., 3] = (alpha * 255).round()[:, None]
-        st = np.concatenate([np.stack([a, bb, c], -1), np.stack([a, c, e], -1)])[:, ::-1]
-        g.node('seam', sp, suv, st, g.material('seam', land, blend=True), color.reshape(-1, 4))
         info['flat'] = flat
         info['reach'] = b['far']
-        # The live ground: a sheet of eight-metre squares coloured like the baked ground beside it.
-        macro = np.load(f'{WORK}/baked/{name}-floor.npy').astype('f4')
-        half = flat * .92; n = int(half * 2 / 9)
-        s = np.linspace(-half, half, n + 1)
-        x, z = np.meshgrid(s, s)
-        at = ((np.stack([x, z], -1) / half + 1) / 2 * macro.shape[0] - .5).astype('f4')
-        c = cv2.remap(cv2.GaussianBlur(macro, (0, 0), macro.shape[0] / n / 2.2), at[..., 0], at[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        most = float(np.percentile(c, 99.8)); info['ground_most'] = most
-        a, bb, cc, dd = grid(n + 1, n + 1)
-        mid = lambda k: np.hypot(x.ravel()[k], z.ravel()[k])
-        keep = np.minimum(np.minimum(mid(a), mid(bb)), np.minimum(mid(cc), mid(dd))) < flat * .90
-        tr = np.concatenate([np.stack([a, dd, cc], -1)[keep], np.stack([a, cc, bb], -1)[keep]])
-        used, new = np.unique(tr, return_inverse=True)
-        col = np.concatenate([(np.clip(c / most, 0, 1) * 255).round(), np.full((*c.shape[:2], 1), 255)], -1).reshape(-1, 4).astype('u1')
-        gp = np.stack([x, np.zeros_like(x), z], -1).reshape(-1, 3)
-        tile = b['tile']; info['tile'] = tile['metres']
-        color, normal, mean = tiles(name, tile, out)
-        info['tile_mean'] = mean
-        g.node('ground', gp[used], gp[used][:, [0, 2]] / tile['metres'], new.reshape(-1, 3),
-               g.material('ground', g.picture(color, 1), g.picture(normal, 1), unlit=False), col[used])
+        if not b.get('water'): ground(name, b, g, info, out, land)
     near_pieces(name, g, info, out)
+    plants(name, g, info, out)
     g.save(f'{WORK}/out/{name}.glb')
+
+def ground(name, b, g, info, out, land):
+    """The live ground, and the rim of the picture that fades over it."""
+    flat = b['flat']
+    d = np.load(f'{WORK}/land/{name}-dense.npz')
+    rr = np.hypot(d['pos'][..., 0], d['pos'][..., 2])
+    near, far = flat * .725, flat * .90
+    rows, cols = 10, 192
+    ring = np.linspace(near, far, rows); az = np.linspace(0, 2 * np.pi, cols + 1)
+    vv = np.stack([np.interp(ring, rr[:, int(round(c * (rr.shape[1] - 1) / cols))], d['uv'][:, int(round(c * (rr.shape[1] - 1) / cols)), 1]) for c in range(cols + 1)], 1)
+    yy = np.linspace(.04, .10, rows)[:, None] * np.ones(cols + 1)
+    sp = np.stack([ring[:, None] * np.sin(az), yy, -ring[:, None] * np.cos(az)], -1).reshape(-1, 3)
+    suv = np.stack([np.broadcast_to(az / (2 * np.pi), vv.shape), vv], -1).reshape(-1, 2)
+    a, bb, c, e = grid(rows, cols + 1)
+    alpha = np.clip((ring - near) / (flat * .85 - near), 0, 1); alpha = alpha * alpha * (3 - 2 * alpha)
+    color = np.full((rows, cols + 1, 4), 255, 'u1'); color[..., 3] = (alpha * 255).round()[:, None]
+    st = np.concatenate([np.stack([a, bb, c], -1), np.stack([a, c, e], -1)])[:, ::-1]
+    g.node('seam', sp, suv, st, g.material('seam', land, blend=True), color.reshape(-1, 4))
+    # The live ground: a sheet of eight-metre squares coloured like the baked ground beside it.
+    macro = np.load(f'{WORK}/baked/{name}-floor.npy').astype('f4')
+    half = flat * .92; n = int(half * 2 / 9)
+    s = np.linspace(-half, half, n + 1)
+    x, z = np.meshgrid(s, s)
+    at = ((np.stack([x, z], -1) / half + 1) / 2 * macro.shape[0] - .5).astype('f4')
+    c = cv2.remap(cv2.GaussianBlur(macro, (0, 0), macro.shape[0] / n / 2.2), at[..., 0], at[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    most = float(np.percentile(c, 99.8)); info['ground_most'] = most
+    a, bb, cc, dd = grid(n + 1, n + 1)
+    mid = lambda k: np.hypot(x.ravel()[k], z.ravel()[k])
+    keep = np.minimum(np.minimum(mid(a), mid(bb)), np.minimum(mid(cc), mid(dd))) < flat * .90
+    tr = np.concatenate([np.stack([a, dd, cc], -1)[keep], np.stack([a, cc, bb], -1)[keep]])
+    used, new = np.unique(tr, return_inverse=True)
+    col = np.concatenate([(np.clip(c / most, 0, 1) * 255).round(), np.full((*c.shape[:2], 1), 255)], -1).reshape(-1, 4).astype('u1')
+    gp = np.stack([x, np.zeros_like(x), z], -1).reshape(-1, 3)
+    tile = b['tile']; info['tile'] = tile['metres']
+    color, normal, mean = tiles(name, tile, out)
+    info['tile_mean'] = mean
+    g.node('ground', gp[used], gp[used][:, [0, 2]] / tile['metres'], new.reshape(-1, 3),
+           g.material('ground', g.picture(color, 1), g.picture(normal, 1), unlit=False), col[used])
 
 def tiles(name, tile, out):
     """The ground's repeating photograph, grey and even enough to be coloured by the sheet."""
@@ -192,6 +199,33 @@ def near_pieces(name, g, info, out):
     for k, d, u0, u1 in parts:
         g.node(f'near.{k}', d['v0'][:, :3], u0, d['f0'], m)
         g.node(f'near.{k}.far', d['v1'][:, :3], u1, d['f1'], m)
+
+def plants(name, g, info, out):
+    """Flat pictures of plants: one JPEG with what they look like, one with coverage and depth."""
+    from pieces import PLANTS
+    E = json.load(open(f'{WORK}/sky/{name}.json'))['exposure']
+    info['plants'] = {}
+    for k in PLANTS.get(name, {}):
+        path = f'{WORK}/plants/{name}/{k}.npz'
+        if not os.path.exists(path): continue
+        d = np.load(path); c = d['color'].astype('f4'); a = np.clip(c[..., 3], 0, 1); rgb = c[..., :3] * E
+        # Colour grows out over the edge, so that what is filtered there is not black.
+        weight = (a > .3).astype('f4'); fill = np.zeros_like(rgb); left = np.ones_like(a)
+        for sigma in (0, 1.2, 3, 9):
+            w = weight if sigma == 0 else cv2.GaussianBlur(weight, (0, 0), sigma)
+            v = rgb * weight[..., None] if sigma == 0 else cv2.GaussianBlur(rgb * weight[..., None], (0, 0), sigma)
+            there = (left > 0) & (w > 1e-3)
+            fill[there] = (v / np.maximum(w, 1e-3)[..., None])[there]; left[there] = 0
+        most = float(np.percentile(fill[a > .5], 99.7))
+        color = (srgb(fill / most) * 255).round().astype('u1')
+        mask = np.stack([np.zeros_like(a), d['depth'].astype('f4'), a], -1)
+        cv2.imwrite(f'{out}/{k}.jpg', color[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
+        # Coverage in red, depth in green.
+        cv2.imwrite(f'{out}/{k}-mask.jpg', (mask * 255).round().astype('u1'), [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+        at = []
+        for f in (f'{out}/{k}.jpg', f'{out}/{k}-mask.jpg'):
+            g.json['images'].append(dict(mimeType='image/jpeg', bufferView=g.view(open(f, 'rb').read()))); at.append(len(g.json['images']) - 1)
+        info['plants'][k] = dict(centre=d['centre'].tolist(), radius=float(d['radius']), frames=8, most=most, color=at[0], mask=at[1])
 
 if __name__ == '__main__':
     for name in sys.argv[1:]:
