@@ -24,7 +24,7 @@ scale=$("$py" -c "print($width / 8192)")
 for part in color light; do
   blend bake/scene.py -- "$name" bake "work/baked/$name" --width "$width" --samples "$samples" --part "$part"
 done
-blend bake/near.py -- "$name" --samples "$near" --scale "$scale"
+[[ $name == sea ]] || blend bake/near.py -- "$name" --samples "$near" --scale "$scale"
 [[ $name == sea ]] || blend bake/plants.py -- "$name" --samples "$near"
 "$py" bake/finish.py "$name"
 "$py" bake/pack.py "$name"
