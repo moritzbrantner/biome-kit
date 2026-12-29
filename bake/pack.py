@@ -180,7 +180,7 @@ def tiles(name, tile, out):
     most = float(np.percentile(v, 99.7))
     cv2.imwrite(f'{out}/ground.jpg', (srgb(v / most) * 255).round().astype('u1')[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 82])
     nor = cv2.resize(cv2.imread(glob.glob(f'{WORK}/tex/{tile["of"]}_nor_gl.*')[0]), (size, size), interpolation=cv2.INTER_AREA)
-    cv2.imwrite(f'{out}/ground-normal.jpg', nor, [cv2.IMWRITE_JPEG_QUALITY, 88, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+    cv2.imwrite(f'{out}/ground-normal.jpg', nor, [cv2.IMWRITE_JPEG_QUALITY, 78, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
     return f'{out}/ground.jpg', f'{out}/ground-normal.jpg', 1 / most
 
 def near_pieces(name, g, info, out):
@@ -237,7 +237,7 @@ def plants(name, g, info, out):
         mask = np.stack([np.zeros_like(a), d['depth'].astype('f4'), a], -1)
         cv2.imwrite(f'{out}/{k}.jpg', color[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
         # Coverage in red, depth in green.
-        cv2.imwrite(f'{out}/{k}-mask.jpg', (mask * 255).round().astype('u1'), [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+        cv2.imwrite(f'{out}/{k}-mask.jpg', (mask * 255).round().astype('u1'), [cv2.IMWRITE_JPEG_QUALITY, 66, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
         at = []
         for f in (f'{out}/{k}.jpg', f'{out}/{k}-mask.jpg'):
             g.json['images'].append(dict(mimeType='image/jpeg', bufferView=g.view(open(f, 'rb').read()))); at.append(len(g.json['images']) - 1)
