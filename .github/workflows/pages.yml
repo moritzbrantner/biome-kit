@@ -33,7 +33,7 @@ jobs:
         run: |
           gh release download --dir site --pattern '*.glb' --pattern SHA256SUMS
           cd site && sha256sum --check SHA256SUMS
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deployment
