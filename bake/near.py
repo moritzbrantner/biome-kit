@@ -33,6 +33,7 @@ def scan(spec):
     size = co.max(0) - co.min(0)
     if size[1] > size[0]:
         o.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Z')); size = size[[1, 0, 2]]
+    own_sheet(o, 2 if spec.get('twin') else 1)
     s = spec['long'] / size[0]
     o.data.transform(Matrix.Diagonal((s, s, s * spec['tall'], 1)))
     co = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
@@ -41,6 +42,7 @@ def scan(spec):
     if spec.get('twin'):
         # The same again, turned, behind it.
         back = o.copy(); back.data = o.data.copy(); bpy.context.scene.collection.objects.link(back)
+        shift(back)
         d = (high[1] - low[1]) * spec['twin']
         o.data.transform(Matrix.Translation((0, -d * .62, 0)))
         back.data.transform(Matrix.Translation((spec['long'] * .04, -d * .62, 0))); back.data.transform(Matrix.Rotation(math.pi, 4, 'Z'))
@@ -48,6 +50,27 @@ def scan(spec):
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); back.select_set(True)
         bpy.context.view_layer.objects.active = o; bpy.ops.object.join()
     return o
+
+def own_sheet(o, copies):
+    """Lays the pictures of all its materials, once for every copy, beside each other in one: the
+    scan's own seams are few and lie well."""
+    me = o.data; n = max(1, len(me.materials)) * copies
+    cols, rows = (1, 1) if n == 1 else (2, 1) if n == 2 else (2, 2) if n <= 4 else (3, 3)
+    first = me.uv_layers.active; first.active_render = True
+    uv = np.empty(len(me.loops) * 2, 'f4'); first.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    of = np.empty(len(me.polygons), 'i4'); me.polygons.foreach_get('material_index', of)
+    count = np.empty(len(me.polygons), 'i4'); me.polygons.foreach_get('loop_total', count)
+    k = np.repeat(of, count)
+    uv = (uv % 1.0001 + np.stack([k % cols, k // cols], -1)) / [cols, rows]
+    layer = me.uv_layers.new(name='own'); layer.data.foreach_set('uv', uv.astype('f4').ravel())
+    me.uv_layers.active = first; first.active_render = True
+    o['tiles'] = [cols, rows, len(me.materials)]
+
+def shift(o):
+    """A copy's part of the sheet."""
+    cols, rows, by = o['tiles']; layer = o.data.uv_layers['own']
+    uv = np.empty(len(o.data.loops) * 2, 'f4'); layer.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    uv += np.array([by % cols / cols, by // cols / rows], 'f4'); layer.data.foreach_set('uv', uv.ravel())
 
 def dress(o, biome):
     """The scan's photograph in the biome's colour, the ground creeping up its foot, or snow on it."""
@@ -128,12 +151,8 @@ def main():
         if a.only and name not in a.only.split(','): continue
         high = scan(spec); dress(high, a.biome)
         low = lighter(high, spec['faces'], name)
-        for layer in list(low.data.uv_layers): low.data.uv_layers.remove(layer)
-        low.data.uv_layers.new(name='own')
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=.004, scale_to_bounds=False)
-        bpy.ops.uv.pack_islands(margin=.004)
-        bpy.ops.object.mode_set(mode='OBJECT')
+        for layer in [l.name for l in low.data.uv_layers if l.name != 'own']: low.data.uv_layers.remove(low.data.uv_layers[layer])
+        low.data.uv_layers.active = low.data.uv_layers['own']
         for poly in low.data.polygons: poly.use_smooth = True
         size = int(spec['size'] * a.scale)
         img = bpy.data.images.new(name, size, size, float_buffer=True, alpha=False)
