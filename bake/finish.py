@@ -32,6 +32,16 @@ def calm(light, size):
     tone = np.log(np.maximum(light, 1e-3))
     return np.exp(cv2.bilateralFilter(tone, size, .35, size / 3.2))
 
+def grown(land):
+    """The shores' colours carried out over the dark sea floor, so that no filtered shore has a black rim."""
+    there = cv2.erode((land.sum(-1) > .05).astype('u1'), np.ones((3, 3), 'u1')).astype('f4')
+    full = land * there[..., None]; left = there < .5
+    for sigma in (1.5, 4, 12, 40, 160):
+        w = cv2.GaussianBlur(there, (0, 0), sigma); v = cv2.GaussianBlur(land * there[..., None], (0, 0), sigma)
+        now = left & (w > 1e-3)
+        full[now] = (v / np.maximum(w, 1e-3)[..., None])[now]; left &= ~now
+    return full
+
 def main(name):
     b = BIOMES[name]
     out = f'{WORK}/out/{name}'
@@ -63,6 +73,7 @@ def main(name):
         color = np.load(f'{WORK}/baked/{name}-color.npy').astype('f4')
         light = np.load(f'{WORK}/baked/{name}-light.npy').astype('f4')
         land = color * calm(light, 5) * E
+        if b.get('water'): land = grown(land)
         H, W, _ = land.shape
         d = np.load(f'{WORK}/land/{name}-dense.npz')
         away = np.hypot(d['pos'][..., 0], d['pos'][..., 2])
