@@ -6,6 +6,8 @@ Lands for games, rendered ahead of time in Blender. Everything that never moves 
 
 **[Open the showcase](https://moritzbrantner.github.io/biome-kit/)**: stand in the middle of each land and look around.
 
+[Pictures from the game](docs/review/README.md) show each land from the same three views, and what is weak in them.
+
 | Land | What it is | For |
 | --- | --- | --- |
 | **Red canyon** (`canyon.glb`) | Buttes and mesas of red rock in a low evening sun, sand with sage between them | dirt |
